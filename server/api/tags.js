@@ -266,6 +266,17 @@ export function createTagsRouter() {
     const tagId = parseInt(ctx.params.id);
     const limit = ctx.request.url.searchParams.get("limit") || 20;
     const offset = ctx.request.url.searchParams.get("offset") || 0;
+    const format = ctx.request.url.searchParams.get("format");
+
+    // A filter that cannot be read must not be silently dropped here either.
+    if (format !== null && format !== "markdown" && format !== "groff") {
+      ctx.response.status = 400;
+      ctx.response.body = {
+        success: false,
+        error: "Invalid format parameter",
+      };
+      return;
+    }
 
     if (!tagId) {
       ctx.response.status = 400;
@@ -298,11 +309,16 @@ export function createTagsRouter() {
       const cappedLimit = Math.min(parseInt(limit) || 20, 100);
       const cappedOffset = Math.max(parseInt(offset) || 0, 0);
 
-      const notes = await db.getNotes(user.id, {
+      const noteOptions = {
         tags: [tagId],
         limit: cappedLimit,
         offset: cappedOffset,
-      });
+      };
+      if (format) {
+        noteOptions.format = format;
+      }
+
+      const notes = await db.getNotes(user.id, noteOptions);
 
       ctx.response.body = {
         success: true,
@@ -317,6 +333,7 @@ export function createTagsRouter() {
           limit: cappedLimit,
           offset: cappedOffset,
           hasMore: notes.length === cappedLimit,
+          format: noteOptions.format ?? null,
         },
       };
     } catch (error) {

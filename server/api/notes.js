@@ -73,6 +73,7 @@ export function createNotesRouter() {
     const search = ctx.request.url.searchParams.get("search");
     const pinned = ctx.request.url.searchParams.get("pinned");
     const archived = ctx.request.url.searchParams.get("archived");
+    const format = ctx.request.url.searchParams.get("format");
 
     // Tri-state tag filtering: `tags` are the tags a note must carry,
     // `exclude_tags` the ones it must not.
@@ -89,6 +90,18 @@ export function createNotesRouter() {
       ctx.response.body = {
         success: false,
         error: "Invalid tags parameter",
+      };
+      return;
+    }
+
+    // Same rule as tags: a filter that cannot be read is a malformed request.
+    // Answering it with an unfiltered list would quietly show the notes that were
+    // asked to be hidden -- and `format=grff` would look like it had worked.
+    if (format !== null && format !== "markdown" && format !== "groff") {
+      ctx.response.status = 400;
+      ctx.response.body = {
+        success: false,
+        error: "Invalid format parameter",
       };
       return;
     }
@@ -115,6 +128,10 @@ export function createNotesRouter() {
         options.pinned = pinned === "true";
       }
 
+      if (format) {
+        options.format = format;
+      }
+
       if (archived === "true") {
         options.archived = true;
       }
@@ -138,6 +155,7 @@ export function createNotesRouter() {
           excludeTags: excludeTagIds,
           tagsApplied: tagIds.length > 0,
           excludeTagsApplied: excludeTagIds.length > 0,
+          format: options.format ?? null,
         },
       };
     } catch (error) {

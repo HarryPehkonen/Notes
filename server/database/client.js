@@ -235,7 +235,7 @@ export function parsePostgreSQLStatements(sql) {
  * @returns {{fromWhere: string, params: unknown[], nextIndex: number}}
  */
 export function buildNotesFilter(userId, options = {}) {
-  const { tags, excludeTags, search, pinned, archived } = options;
+  const { tags, excludeTags, search, pinned, archived, format } = options;
 
   let fromWhere = `
             FROM notes n
@@ -258,6 +258,15 @@ export function buildNotesFilter(userId, options = {}) {
   if (pinned !== undefined) {
     fromWhere += ` AND n.is_pinned = $${paramIndex}`;
     params.push(pinned);
+    paramIndex++;
+  }
+
+  // Format is a column with a CHECK constraint, not a tag: filtering here cannot
+  // drift from the truth the way a parallel tag would. An unknown value is not
+  // interpolated and not honoured -- the API rejects it before it gets here.
+  if (format === "markdown" || format === "groff") {
+    fromWhere += ` AND n.format = $${paramIndex}`;
+    params.push(format);
     paramIndex++;
   }
 
@@ -289,6 +298,7 @@ export function buildNotesFilter(userId, options = {}) {
  * @param {string} [options.search] - Full-text query
  * @param {boolean} [options.pinned] - Pinned filter
  * @param {boolean} [options.archived] - Show archived instead of active notes
+ * @param {string} [options.format] - Only notes stored in this format ('markdown' or 'groff')
  * @returns {{query: string, params: unknown[]}}
  */
 export function buildNotesListQuery(userId, options = {}) {
