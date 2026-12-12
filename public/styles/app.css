@@ -32,7 +32,14 @@
   /* Typography */
   --font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  /* Georgia and the Palatino faces are the intended look, and exist on macOS and
+     Windows. The two after them are the serif a Linux or Android device actually
+     has, named so each device lands on a known face in a known order instead of
+     whatever its generic fallback happens to be. DejaVu Serif is the groff house
+     face (scripts/groff-fonts.sh), so a printed markdown note and a printed groff
+     note agree. */
+  --font-serif:
+    Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", "DejaVu Serif", "Noto Serif", serif;
   --font-mono:
     "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, "Courier New", monospace;
 
